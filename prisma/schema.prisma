@@ -1,0 +1,153 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Company {
+  id                  String               @id @default(uuid())
+  name                String
+  address             String?
+  phone               String?
+  email               String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  employees           Employee[]
+  orderBookers        OrderBooker[]
+  reserveTransactions ReserveTransaction[]
+  vehicleExpenses     VehicleExpense[]
+}
+
+model Employee {
+  id             String          @id @default(uuid())
+  firstName      String
+  lastName       String
+  email          String?         @unique
+  phone          String?
+  role           String          // e.g. "ADMIN", "STAFF", "DRIVER", "BOOKER"
+  salary         Float
+  companyId      String
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user           User?
+  attendance     Attendance[]
+  salaryAdvances SalaryAdvance[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  username            String               @unique
+  passwordHash        String
+  role                String               @default("STAFF") // "ADMIN" or "STAFF"
+  employeeId          String?              @unique
+  employee            Employee?            @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  reserveTransactions ReserveTransaction[]
+  vehicleExpenses     VehicleExpense[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+}
+
+model OrderBooker {
+  id        String     @id @default(uuid())
+  name      String
+  target    Float
+  companyId String
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  salesLogs SalesLog[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model SalesLog {
+  id            String      @id @default(uuid())
+  orderBookerId String
+  orderBooker   OrderBooker @relation(fields: [orderBookerId], references: [id], onDelete: Cascade)
+  amount        Float
+  details       String?
+  status        String      @default("PENDING") // "PENDING", "SYNCED"
+  date          DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model ReserveTransaction {
+  id          String   @id @default(uuid())
+  amount      Float
+  type        String   // "DEPOSIT" or "WITHDRAWAL"
+  description String?
+  date        DateTime @default(now())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime  @default(now())
+  clockIn    DateTime  @default(now())
+  clockOut   DateTime?
+  status     String    @default("PRESENT") // "PRESENT", "ABSENT", "LATE", "LEAVE"
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model SalaryAdvance {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  amount     Float
+  date       DateTime @default(now())
+  reason     String?
+  repaid     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model VehicleExpense {
+  id          String   @id @default(uuid())
+  vehicleNo   String
+  type        String   // "FUEL", "MAINTENANCE", "LOGISTICS"
+  amount      Float
+  date        DateTime @default(now())
+  description String?
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Product {
+  id          String    @id @default(uuid())
+  name        String
+  sku         String    @unique
+  stock       Int
+  batchNumber String
+  expiryDate  DateTime?
+  price       Float
+  category    String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model RouteAllocation {
+  id            String   @id @default(uuid())
+  bookerId      String
+  bookerName    String
+  zone          String
+  routeDetails  String
+  allocatedDate DateTime
+  status        String   // "ASSIGNED", "IN_PROGRESS", "COMPLETED"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
